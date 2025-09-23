@@ -1,25 +1,25 @@
-import React, { useState, useRef, useEffect } from 'react';
-import OpenAI from 'openai';
-import './App.css';
+import React, { useState, useRef, useEffect } from "react";
+import OpenAI from "openai";
+import "./App.css";
 
 interface Message {
-  type: 'human' | 'robot';
+  type: "human" | "robot";
   content: string;
   id: string;
 }
 
 function App() {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editText, setEditText] = useState('');
+  const [editText, setEditText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -31,16 +31,16 @@ function App() {
     if (!input.trim()) return;
 
     const userMessage = input.trim();
-    setInput('');
+    setInput("");
     setError(null);
 
     const newUserMessage: Message = {
-      type: 'human',
+      type: "human",
       content: userMessage,
       id: Date.now().toString(),
     };
 
-    setMessages(prev => [...prev, newUserMessage]);
+    setMessages((prev) => [...prev, newUserMessage]);
     await generateResponse([...messages, newUserMessage]);
   };
 
@@ -51,20 +51,23 @@ function App() {
     try {
       const openai = new OpenAI({
         apiKey: import.meta.env.VITE_OPENAI_API_KEY,
-        dangerouslyAllowBrowser: true
+        dangerouslyAllowBrowser: true,
       });
 
       const stream = await openai.chat.completions.create({
-        model: 'gpt-4.1-nano',
-        messages: messageHistory.map(m => ({ role: m.type === 'human' ? 'user' : 'assistant', content: m.content })),
+        model: "gpt-4.1-nano",
+        messages: messageHistory.map((m) => ({
+          role: m.type === "human" ? "user" : "assistant",
+          content: m.content,
+        })),
         stream: true,
       });
 
-      let assistantMessage = '';
+      let assistantMessage = "";
       let isFirstChunk = true;
 
       for await (const chunk of stream) {
-        const content = chunk.choices[0]?.delta?.content || '';
+        const content = chunk.choices[0]?.delta?.content || "";
         if (content) {
           if (isFirstChunk) {
             setLoading(false);
@@ -72,12 +75,16 @@ function App() {
           }
           assistantMessage += content;
 
-          setMessages(prev => {
+          setMessages((prev) => {
             const newMessages = [...prev];
-            if (newMessages[newMessages.length - 1]?.type === 'robot') {
+            if (newMessages[newMessages.length - 1]?.type === "robot") {
               newMessages[newMessages.length - 1].content = assistantMessage;
             } else {
-              newMessages.push({ type: 'robot', content: assistantMessage, id: Date.now().toString() });
+              newMessages.push({
+                type: "robot",
+                content: assistantMessage,
+                id: Date.now().toString(),
+              });
             }
             return newMessages;
           });
@@ -89,7 +96,7 @@ function App() {
       if (err instanceof Error) {
         setError(err.message);
       } else {
-        setError('An unexpected error occurred');
+        setError("An unexpected error occurred");
       }
     }
   };
@@ -101,24 +108,24 @@ function App() {
 
   const cancelEdit = () => {
     setEditingId(null);
-    setEditText('');
+    setEditText("");
   };
 
   const saveEdit = async (messageId: string) => {
     if (!editText.trim()) return;
 
-    const messageIndex = messages.findIndex(m => m.id === messageId);
+    const messageIndex = messages.findIndex((m) => m.id === messageId);
     if (messageIndex === -1) return;
 
     const updatedMessages = messages.slice(0, messageIndex + 1);
     updatedMessages[messageIndex] = {
       ...updatedMessages[messageIndex],
-      content: editText.trim()
+      content: editText.trim(),
     };
 
     setMessages(updatedMessages);
     setEditingId(null);
-    setEditText('');
+    setEditText("");
 
     await generateResponse(updatedMessages);
   };
@@ -156,7 +163,7 @@ function App() {
         ) : (
           <div className="message-wrapper">
             <div className="message-content">{message.content}</div>
-            {message.type === 'human' && (
+            {message.type === "human" && (
               <button
                 onClick={() => startEdit(message)}
                 className="edit-button"
@@ -208,11 +215,7 @@ function App() {
               </div>
             </div>
           )}
-          {error && (
-            <div className="error-message">
-              Error: {error}
-            </div>
-          )}
+          {error && <div className="error-message">Error: {error}</div>}
           <div ref={messagesEndRef} />
         </div>
         <form onSubmit={handleSubmit} className="input-form">
@@ -234,4 +237,4 @@ function App() {
   );
 }
 
-export default App
+export default App;
