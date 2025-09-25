@@ -169,6 +169,8 @@ function App() {
 
   const renderMessage = (message: Message): React.JSX.Element => {
     const isEditing = editingId === message.id;
+    const activeNumber = getActiveNumber(message);
+    const siblingCount = getSiblingCount(message);
 
     return (
       <div key={message.id} className={`message ${message.type}`}>
@@ -209,7 +211,7 @@ function App() {
                 Edit
               </button>
             )}
-            {message.type === "human" && (
+            {message.type === "human" && siblingCount > 1 && (
               <div className="navigation-buttons">
                 <button
                   onClick={() => {onClickNavButtonLeft(message)}}
@@ -219,7 +221,7 @@ function App() {
                   &lt;
                 </button>
                 <span className="nav-indicator">
-                  {getActiveNumber(message)}/{getSiblingCount(message)}
+                  {activeNumber}/{siblingCount}
                 </span>
                 <button
                   onClick={() => {onClickNavButtonRight(message)}}
