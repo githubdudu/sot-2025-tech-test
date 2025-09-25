@@ -15,8 +15,8 @@ interface Message {
 /**
  * A hook to manage a tree structure of messages
  *
- * @returns [activePath, appendChild, activeLeftNode, activeRightNode]
- * - activePath: the current active path of messages to be displayed
+ * @returns [getPath, appendChild, activeLeftNode, activeRightNode]
+ * - getPath: function to get the active path from the root to the current active leaf node
  * - appendChild: function to append a child message to a given message node
  * - activeLeftNode: function to navigate to the left sibling of the current message node
  * - activeRightNode: function to navigate to the right sibling of the current message node
@@ -31,19 +31,38 @@ function useMessageTree() {
     activeChildren: -1,
   });
 
-  const [activePath, setActivePath] = useState<Message[]>([root]);
-
   /**
-   * Append a child node to a given node
+   * Append a child node at the specified level of the tree
    *
-   * @param node parent node
+   * @param depth level of the tree to which the child node should be appended
    * @param child child node to be appended
    */
-  function appendChild(node: Message, child: Message) {
-    child.parent = node;
-    node.children.push(child);
-    node.activeChildren = node.children.length - 1;
-    setActivePath(getPath(root));
+  function addChild(depth: number, child: Message) {
+    if (!child) return;
+    if (depth <= 0) {
+      console.log("Depth must be greater than 0, can't add child to root");
+      return;
+    }
+
+    // Find the parent node at the specified level
+    const parent = getActiveLeafAtDepth(depth - 1);
+
+    child.parent = parent;
+    parent?.children.push(child);
+    parent!.activeChildren = parent!.children.length - 1;
+  }
+
+  function getActiveLeafAtDepth(depth: number): Message | null {
+    if (depth < 0) return null;
+    if (depth === 0) return root;
+    
+    let current = root;
+    for (let i = 0; i < depth; i++) {
+      if (current.children.length > 0) {
+        current = current.children[current.activeChildren];
+      }
+    }
+    return current;
   }
 
   /**
@@ -52,7 +71,7 @@ function useMessageTree() {
    * @param root root node of the tree
    * @returns array of messages representing the active path, from top to bottom
    */
-  function getPath(root: Message): Message[] {
+  function getPath(): Message[] {
     if (!root) return [];
 
     const activeNodes: Message[] = [];
@@ -71,6 +90,13 @@ function useMessageTree() {
   }
 
   /**
+   * Exclude the root node. Get the active path to be displayed
+   * @returns the active path excluding the root node
+   */
+  function getMessages(): Message[] {
+    return getPath().slice(1);
+  }
+  /**
    * Navigate to the left sibling of the current node
    *
    * @param node current node
@@ -79,7 +105,6 @@ function useMessageTree() {
     if (canActiveLeftNode(node)) {
       node.parent!.activeChildren -= 1;
     }
-    setActivePath(getPath(root));
   }
 
   /**
@@ -91,7 +116,6 @@ function useMessageTree() {
     if (canActiveRightNode(node)) {
       node.parent!.activeChildren += 1;
     }
-    setActivePath(getPath(root));
   }
 
   /**
@@ -137,11 +161,12 @@ function useMessageTree() {
     );
   }
 
-  return [activePath, appendChild, activeLeftNode, activeRightNode] as [
-    Message[],
-    (node: Message, child: Message) => void,
+  return [getMessages, addChild, activeLeftNode, activeRightNode, getActiveLeafAtDepth] as [
+    () => Message[],
+    (depth: number, child: Message) => void,
     (node: Message) => void,
-    (node: Message) => void
+    (node: Message) => void,
+    (depth: number) => Message | null
   ];
 }
 

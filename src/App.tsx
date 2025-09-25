@@ -5,8 +5,13 @@ import useMessageTree from "./useMessageTree";
 import type { Message } from "./useMessageTree";
 
 function App() {
-  const [activePath, appendChild, activeLeftNode, activeRightNode] =
-    useMessageTree();
+  const [
+    getMessages,
+    appendChild,
+    activeLeftNode,
+    activeRightNode,
+    getActiveLeafAtDepth,
+  ] = useMessageTree();
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -42,17 +47,11 @@ function App() {
       activeChildren: -1,
     };
 
-    const parentMessage = getTheEndMessage(messages);
-    appendChild(parentMessage, newUserMessage);
-    setMessages((prev) => [...prev, newUserMessage]);
+    // Append the human message to the tree
+    appendChild(messages.length + 1, newUserMessage);
+    // Update the messages state
+    setMessages(getMessages());
     await generateResponse([...messages, newUserMessage]);
-  };
-
-  const getTheEndMessage = (messages: Message[]): Message => {
-    if (messages.length === 0) {
-      return activePath[activePath.length - 1];
-    }
-    return messages[messages.length - 1];
   };
 
   const getSiblingCount = (message: Message): number => {
@@ -81,35 +80,30 @@ function App() {
 
       let assistantMessage = "";
       let isFirstChunk = true;
+      const newMessage: Message = {
+        type: "robot",
+        content: assistantMessage,
+        id: Date.now().toString(),
+        children: [],
+        parent: null,
+        activeChildren: -1,
+      };
 
       for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content || "";
         if (content) {
+          assistantMessage += content;
           if (isFirstChunk) {
             setLoading(false);
             isFirstChunk = false;
+            newMessage.content = assistantMessage;
+            appendChild(messageHistory.length + 1, newMessage);
+            setMessages(getMessages());
+          } else {
+            newMessage.content = assistantMessage;
+            // Update the messages state to reflect the new content
+            setMessages(getMessages());
           }
-          assistantMessage += content;
-
-          setMessages((prev) => {
-            const newMessages = [...prev];
-            if (newMessages[newMessages.length - 1]?.type === "robot") {
-              newMessages[newMessages.length - 1].content = assistantMessage;
-            } else {
-              const parentMessage = getTheEndMessage(messageHistory);
-              const newMessage: Message = {
-                type: "robot",
-                content: assistantMessage,
-                id: Date.now().toString(),
-                children: [],
-                parent: null,
-                activeChildren: -1,
-              }
-              appendChild(parentMessage, newMessage);
-              newMessages.push(newMessage)
-            }
-            return newMessages;
-          });
         }
       }
       inputRef.current?.focus();
