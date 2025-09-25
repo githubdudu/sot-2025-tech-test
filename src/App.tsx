@@ -1,14 +1,13 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, use } from "react";
 import OpenAI from "openai";
 import "./App.css";
-
-interface Message {
-  type: "human" | "robot";
-  content: string;
-  id: string;
-}
+import useMessageTree from "./useMessageTree";
+import type { Message } from "./useMessageTree";
 
 function App() {
+  const [activePath, appendChild, activeLeftNode, activeRightNode] =
+    useMessageTree();
+
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -38,11 +37,28 @@ function App() {
       type: "human",
       content: userMessage,
       id: Date.now().toString(),
+      children: [],
+      parent: null,
+      activeChildren: -1,
     };
 
+    const parentMessage = getTheEndMessage(messages);
+    appendChild(parentMessage, newUserMessage);
     setMessages((prev) => [...prev, newUserMessage]);
     await generateResponse([...messages, newUserMessage]);
   };
+
+  const getTheEndMessage = (messages: Message[]): Message => {
+    if (messages.length === 0) {
+      return activePath[activePath.length - 1];
+    }
+    return messages[messages.length - 1];
+  };
+
+  const getSiblingCount = (message: Message): number => {
+    return message.parent?.children.length || 0;
+  };
+
 
   const generateResponse = async (messageHistory: Message[]) => {
     setLoading(true);
@@ -80,11 +96,17 @@ function App() {
             if (newMessages[newMessages.length - 1]?.type === "robot") {
               newMessages[newMessages.length - 1].content = assistantMessage;
             } else {
-              newMessages.push({
+              const parentMessage = getTheEndMessage(messageHistory);
+              const newMessage: Message = {
                 type: "robot",
                 content: assistantMessage,
                 id: Date.now().toString(),
-              });
+                children: [],
+                parent: null,
+                activeChildren: -1,
+              }
+              appendChild(parentMessage, newMessage);
+              newMessages.push(newMessage)
             }
             return newMessages;
           });
@@ -172,7 +194,7 @@ function App() {
                 Edit
               </button>
             )}
-            {/*
+            {message.type === "human" && (
               <div className="navigation-buttons">
                 <button
                   onClick={() => {}}
@@ -190,7 +212,7 @@ function App() {
                   &gt;
                 </button>
               </div>
-            */}
+            )}
           </div>
         )}
       </div>
