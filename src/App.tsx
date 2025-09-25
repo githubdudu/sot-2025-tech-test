@@ -133,17 +133,22 @@ function App() {
     const messageIndex = messages.findIndex((m) => m.id === messageId);
     if (messageIndex === -1) return;
 
-    const updatedMessages = messages.slice(0, messageIndex + 1);
-    updatedMessages[messageIndex] = {
-      ...updatedMessages[messageIndex],
+    const updatedMessages = messages.slice(0, messageIndex);
+    const newMessage: Message = {
+      type: "human",
       content: editText.trim(),
+      id: messages[messageIndex].id,
+      children: [],
+      parent: null,
+      activeChildren: -1,
     };
 
-    setMessages(updatedMessages);
+    appendChild(messageIndex + 1, newMessage);
+    setMessages(getMessages());
     setEditingId(null);
     setEditText("");
 
-    await generateResponse(updatedMessages);
+    await generateResponse([...updatedMessages, newMessage]);
   };
 
   const renderMessage = (message: Message): React.JSX.Element => {
