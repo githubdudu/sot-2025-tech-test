@@ -10,7 +10,8 @@ function App() {
     appendChild,
     activeLeftNode,
     activeRightNode,
-    getActiveLeafAtDepth,
+    canActiveLeftNode,
+    canActiveRightNode,
   ] = useMessageTree();
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -53,6 +54,11 @@ function App() {
     setMessages(getMessages());
     await generateResponse([...messages, newUserMessage]);
   };
+
+  const getActiveNumber = (message: Message): number => {
+    if (!message.parent) return 0;
+    return message.parent.activeChildren + 1;
+  }
 
   const getSiblingCount = (message: Message): number => {
     return message.parent?.children.length || 0;
@@ -151,6 +157,16 @@ function App() {
     await generateResponse([...updatedMessages, newMessage]);
   };
 
+  const onClickNavButtonLeft = (message: Message) => {
+    activeLeftNode(message);
+    setMessages(getMessages());
+  };
+  
+  const onClickNavButtonRight = (message: Message) => {
+    activeRightNode(message);
+    setMessages(getMessages());
+  };
+
   const renderMessage = (message: Message): React.JSX.Element => {
     const isEditing = editingId === message.id;
 
@@ -196,17 +212,19 @@ function App() {
             {message.type === "human" && (
               <div className="navigation-buttons">
                 <button
-                  onClick={() => {}}
+                  onClick={() => {onClickNavButtonLeft(message)}}
                   className="nav-button"
+                  disabled={!canActiveLeftNode(message)}
                 >
                   &lt;
                 </button>
                 <span className="nav-indicator">
-                  0/?
+                  {getActiveNumber(message)}/{getSiblingCount(message)}
                 </span>
                 <button
-                  onClick={() => {}}
+                  onClick={() => {onClickNavButtonRight(message)}}
                   className="nav-button"
+                  disabled={!canActiveRightNode(message)}
                 >
                   &gt;
                 </button>

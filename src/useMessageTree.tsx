@@ -161,12 +161,13 @@ function useMessageTree() {
     );
   }
 
-  return [getMessages, addChild, activeLeftNode, activeRightNode, getActiveLeafAtDepth] as [
+  return [getMessages, addChild, activeLeftNode, activeRightNode, canActiveLeftNode, canActiveRightNode] as [
     () => Message[],
     (depth: number, child: Message) => void,
     (node: Message) => void,
     (node: Message) => void,
-    (depth: number) => Message | null
+    (node: Message) => boolean,
+    (node: Message) => boolean
   ];
 }
 
